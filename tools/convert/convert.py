@@ -615,6 +615,53 @@ def convert(a) -> None:
                 meta["sections_from"] = {"path": Path(a.sections_from).name, "size": Path(a.sections_from).stat().st_size,
                                          "fingerprint_sha256_first_last_64mib_and_size": fingerprint(Path(a.sections_from)),
                                          "copied": copied, "regenerated": ["vision/text_vocab"]}
+            if getattr(a, "quorus_adapter", None):
+                import quorus_pack
+                adapter_path = Path(a.quorus_adapter)
+                if not adapter_path.is_file():
+                    raise S.ConvertError(f"missing --quorus-adapter: {adapter_path}")
+                packed_q, q_meta = quorus_pack.load_quorus_adapter(
+                    adapter_path, a.quorus_loop_start, a.quorus_loop_end, a.quorus_max_passes)
+                q_parts = []
+                q_names = sorted(packed_q.keys())
+                for qn in q_names:
+                    q_parts.append(packed_q[qn][1])
+                q_offs = w.add_parts("quorus", q_parts, TENSOR_ALIGN)
+                q_type_id = {"F32": 0, "BF16": 30}
+                for qn, qoff in zip(q_names, q_offs):
+                    dtype, raw, shape = packed_q[qn]
+                    meta["tensors"][qn] = {
+                        "section": "quorus",
+                        "offset": qoff,
+                        "bytes": len(raw),
+                        "type": dtype,
+                        "type_id": q_type_id[dtype],
+                        "shape": shape,
+                    }
+                meta["arch"] = "quorus"
+                meta.setdefault("gguf_kv", {})["general.architecture"] = "quorus"
+                for k, v in q_meta.items():
+                    meta["gguf_kv"][k] = v
+                meta["quorus"] = q_meta
+            if getattr(a, "mtp_override", None):
+                import quorus_pack
+                mtp_path = Path(a.mtp_override)
+                if not mtp_path.is_file():
+                    raise S.ConvertError(f"missing --mtp-override: {mtp_path}")
+                overrides = quorus_pack.load_mtp_override(mtp_path)
+                m_names = sorted(overrides.keys())
+                m_parts = [overrides[mn][1] for mn in m_names]
+                m_offs = w.add_parts("quorus/mtp_override", m_parts, TENSOR_ALIGN)
+                for mn, moff in zip(m_names, m_offs):
+                    dtype, raw, shape = overrides[mn]
+                    meta["tensors"][f"quorus.mtp.{mn}"] = {
+                        "section": "quorus/mtp_override",
+                        "offset": moff,
+                        "bytes": len(raw),
+                        "type": dtype,
+                        "type_id": 30,
+                        "shape": shape,
+                    }
             job.bytes("meta", json.dumps(meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
         w.close()
         ok = True
@@ -909,6 +956,11 @@ def main():
     ap.add_argument("--out", help="the .basalt file to write")
     ap.add_argument("--mtp-source", metavar="DIR", help="the drafter's BF16 tensors written by tools/convert/mtp_fetch.py fetch")
     ap.add_argument("--mtp-dense", metavar="FILE", help="a tuned (self-distilled) mtp/dense section to embed (needs --mtp-source)")
+    ap.add_argument("--mtp-override", metavar="FILE", help="quorus: recalibrated BF16 MTP drafter safetensors to embed")
+    ap.add_argument("--quorus-adapter", metavar="FILE", help="quorus: trained PassGatedLoRA + workspace safetensors adapter")
+    ap.add_argument("--quorus-loop-start", type=int, default=16, help="quorus: first looped layer index (default 16)")
+    ap.add_argument("--quorus-loop-end", type=int, default=32, help="quorus: exclusive end of looped layer slice (default 32)")
+    ap.add_argument("--quorus-max-passes", type=int, default=3, help="quorus: max test-time loop passes (default 3)")
     ap.add_argument("--draft-vocab", metavar="FILE", help="int32 token ids the draft head may propose (needs --mtp-source)")
     ap.add_argument("--name")
     ap.add_argument("--compat-bf16", action="store_true",

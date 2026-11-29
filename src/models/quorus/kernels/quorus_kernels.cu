@@ -1,3 +1,4 @@
+#include "basalt/models/quorus/kernels/quorus_kernels.hpp"
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>
 #include <math.h>
@@ -260,6 +261,37 @@ __global__ void quorus_lora_b_r16_add_kernel(
 
     __nv_bfloat16* y_ptr = y + (size_t)tok * N + n;
     *y_ptr = __float2bfloat16(__bfloat162float(*y_ptr) + acc);
+}
+
+void launch_quorus_cross_pass_mixer(
+    const __nv_bfloat16* h_prev,
+    const __nv_bfloat16* h_anchor,
+    const float* branch_mix,
+    const __nv_bfloat16* norm_weight,
+    const __nv_bfloat16* gate_w,
+    const float* gate_b,
+    __nv_bfloat16* h_out,
+    int M, int D, float eps,
+    cudaStream_t stream) {
+
+    const size_t smem_bytes = (size_t)4 * D * sizeof(__nv_bfloat16);
+    quorus_cross_pass_mixer_kernel<<<M, 256, smem_bytes, stream>>>(
+        h_prev, h_anchor, branch_mix, norm_weight, gate_w, gate_b, h_out, D, eps);
+}
+
+void launch_quorus_workspace_entry(
+    __nv_bfloat16* h_4b,
+    const __nv_bfloat16* norm_weight,
+    const __nv_bfloat16* read_gate_w,
+    const __nv_bfloat16* pass_emb_t,
+    const float* write_gate,
+    int M, int D, float eps,
+    cudaStream_t stream) {
+
+    const size_t smem_bytes = (size_t)D * sizeof(__nv_bfloat16);
+    const dim3 grid((D + 7) / 8, M * 4);
+    quorus_workspace_entry_kernel<<<grid, 256, smem_bytes, stream>>>(
+        h_4b, norm_weight, read_gate_w, pass_emb_t, write_gate, D, eps);
 }
 
 void launch_quorus_pass_lora_r16(

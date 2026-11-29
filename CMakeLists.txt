@@ -202,6 +202,61 @@ if(BUILD_TESTING)
 endif()
 endif()
 
+if(BASALT_MODEL_QUORUS)
+add_library(model_quorus STATIC src/models/quorus/adapter.cpp src/models/quorus/flags.cpp
+  src/models/quorus/load/engine_local.cpp
+  src/models/quorus/load/peers.cpp
+  src/models/quorus/load/split.cpp
+  src/models/quorus/serve/probe_peer.cpp
+  src/models/quorus/load/helpers.cpp
+  src/models/quorus/load/model.cpp
+  src/models/quorus/load/layer_plan.cpp
+  src/models/quorus/load/weights.cpp
+  src/models/quorus/load/vision.cpp
+  src/models/quorus/load/sessions.cpp
+  src/models/quorus/load/sources.cpp
+  src/models/quorus/load/cache_size.cpp
+  src/models/quorus/load/cache_fill.cpp
+  src/models/quorus/load/token_path.cpp
+  src/models/quorus/load/resident_plan.cpp
+  src/models/quorus/load/resident_load.cpp
+  src/models/quorus/load/prompt_split.cpp
+  src/models/quorus/load/dispatch.cpp
+  src/models/quorus/load/prefill.cpp
+  src/models/quorus/load/decode.cpp
+  src/models/quorus/serve/batch.cpp
+  src/models/quorus/serve/qfn_commands.cpp
+  src/models/quorus/serve/qfn_restore.cpp
+  src/models/quorus/serve/qfn_image.cpp
+  src/models/quorus/serve/qfn_prompt.cpp
+  src/models/quorus/serve/qfn_finish.cpp
+  src/models/quorus/serve/conversation.cpp
+  src/models/quorus/serve/kv.cpp
+  src/models/quorus/serve/loans.cpp
+  src/models/quorus/serve/loan_moves.cpp
+  src/models/quorus/serve/memory.cpp
+  src/models/quorus/serve/prompt.cpp
+  src/models/quorus/serve/prompt_read.cpp
+  src/models/quorus/serve/prompt_split.cpp
+  src/models/quorus/serve/prompt_windows.cpp
+  src/models/quorus/serve/qfn_decode.cpp
+  src/models/quorus/serve/slot_session.cpp
+  src/models/quorus/serve/slots.cpp
+  src/models/quorus/serve/tier_profile.cpp
+  src/models/quorus/serve/tiers.cpp
+  src/models/quorus/serve/verify.cpp
+  src/models/quorus/serve/vision.cpp
+  src/models/quorus/measure/gpu_modes.cpp
+  src/models/quorus/measure/dump_set.cpp
+  src/models/quorus/cli/options.cpp
+  src/models/quorus/cli/control_vectors.cpp
+  src/models/quorus/cli/report.cpp
+  src/models/quorus/load/qfn_run.cpp)
+target_include_directories(model_quorus PRIVATE ${_gpu_include_directories})
+target_include_directories(model_quorus PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/program/tokenizer)
+target_link_libraries(model_quorus PUBLIC model tokenizer serve_shared model_quorus_engine engine_session grammar model_quorus_prefill spec ${_gpu_runtime_target})
+endif()
+
 if(BASALT_MODEL_HY4FLASH)
 add_library(hy4flash_kernels STATIC src/models/hy4flash/kernels/mla.cu src/models/hy4flash/kernels/ops.cu
   src/models/hy4flash/kernels/indexer.cu)
@@ -727,6 +782,9 @@ target_link_libraries(expert_tier PUBLIC model tiers peer_share mmq core kernels
 if(BASALT_MODEL_QWEN4EXP)
 include(src/models/qwen4exp/qwen4exp.cmake)
 endif()
+if(BASALT_MODEL_QUORUS)
+include(src/models/quorus/quorus.cmake)
+endif()
 if(BUILD_TESTING)
   if(BASALT_MODEL_QWEN4EXP)
   add_executable(file_expert_source_test tests/core/file_expert_source_test.cpp)
@@ -950,6 +1008,9 @@ basalt_ship_to_bin(basalt-bench)
 add_subdirectory(tools/vision)
 if(BASALT_MODEL_QWEN4EXP)
 target_link_libraries(model_qwen4exp PUBLIC vision_cuda)
+endif()
+if(BASALT_MODEL_QUORUS)
+target_link_libraries(model_quorus PUBLIC vision_cuda)
 endif()
 target_link_libraries(serve_shared PUBLIC vision_core)
 if(BASALT_MODEL_QWEN35 OR BASALT_MODEL_QWEN35MOE)

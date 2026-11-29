@@ -212,6 +212,7 @@ add_library(model_quorus STATIC src/models/quorus/adapter.cpp src/models/quorus/
   src/models/quorus/load/model.cpp
   src/models/quorus/load/layer_plan.cpp
   src/models/quorus/load/weights.cpp
+  src/models/quorus/load/quorus_adapter.cpp
   src/models/quorus/load/vision.cpp
   src/models/quorus/load/sessions.cpp
   src/models/quorus/load/sources.cpp

@@ -25,6 +25,7 @@ bool parse_flag(const std::string& a, model::FlagArgs& args, Options& o, int& co
     if (model::parse_rope_flag(a, args, o.rope)) {}
     else if (model::parse_route_flag(a, args, o.route, code)) {}
     else if (a == "--prompt-cache-every") o.prompt_cache_every = std::max(0LL, std::atoll(args.next("--prompt-cache-every")));
+    else if (a == "--quorus-passes") o.quorus_passes = std::max(1, std::atoi(args.next("--quorus-passes")));
     else if (a == "--dump-residual") o.dump_residual = args.next("--dump-residual");
     else if (a == "--dump-mixed") o.dump_mixed = args.next("--dump-mixed");
     else if (a == "--dump-routing") o.dump_routing = args.next("--dump-routing");
